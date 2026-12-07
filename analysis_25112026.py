@@ -33,8 +33,10 @@ booking_histograms = []
 tree = tree.Define("GoodMuons", f"Muon.IsolationVar <= 0.12")
 tree = tree.Define("GoodElectrons", f"Electron.IsolationVar <= 0.12")
 tree = tree.Define("GoodPhotons", f"Photon.IsolationVar <= 0.12")
-tree = tree.Define("GoodJets", f"{args.jet_type}.PT >= 15  && !(is_inrange({args.jet_type}.Eta, {args.jet_type}.Phi, Photon.Eta[GoodPhotons], Photon.Phi[GoodPhotons], {args.jet_separation})) && !(is_inrange({args.jet_type}.Eta, {args.jet_type}.Phi, Muon.Eta[GoodMuons], Muon.Phi[GoodMuons], {args.jet_separation})) && !(is_inrange({args.jet_type}.Eta, {args.jet_type}.Phi, Electron.Eta[GoodElectrons], Electron.Phi[GoodElectrons], {args.jet_separation}))")
+#tree = tree.Define("GoodJets", f"{args.jet_type}.PT >= 15  && !(is_inrange({args.jet_type}.Eta, {args.jet_type}.Phi, Photon.Eta[GoodPhotons], Photon.Phi[GoodPhotons], {args.jet_separation})) && !(is_inrange({args.jet_type}.Eta, {args.jet_type}.Phi, Muon.Eta[GoodMuons], Muon.Phi[GoodMuons], {args.jet_separation})) && !(is_inrange({args.jet_type}.Eta, {args.jet_type}.Phi, Electron.Eta[GoodElectrons], Electron.Phi[GoodElectrons], {args.jet_separation}))")
+#tree = tree.Define("GoodJets", f"!(is_inrange({args.jet_type}.Eta, {args.jet_type}.Phi, Photon.Eta[GoodPhotons], Photon.Phi[GoodPhotons], {args.jet_separation})) && !(is_inrange({args.jet_type}.Eta, {args.jet_type}.Phi, Muon.Eta[GoodMuons], Muon.Phi[GoodMuons], {args.jet_separation})) && !(is_inrange({args.jet_type}.Eta, {args.jet_type}.Phi, Electron.Eta[GoodElectrons], Electron.Phi[GoodElectrons], {args.jet_separation}))")
 #tree = tree.Define("GoodJets", f"{args.jet_type}.PT >= 10  && !(is_inrange({args.jet_type}.Eta, {args.jet_type}.Phi, Photon.Eta, Photon.Phi))")
+tree = tree.Define("GoodJets", f"{args.jet_type}.PT >= 1")
 
 for object in ["Jets", "Electrons", "Muons", "Photons"]:
     tree = tree.Define(f"Good{object}_size", f"Sum(Good{object})")
@@ -203,17 +205,71 @@ booking_histograms.append(tree.Histo2D(("hist_fcnc_top_vs_lightquark_phi", "phi 
 # - bbq+blv
 # - bbq+bqq
 
-bbb_tree = tree.Filter("BJet_size == 3", "Exactly three b jets")
-bbq_b_tree = bbb_tree.Filter("LightJet_size >= 1", "At least one light jet")
-bbq_blv_tree = bbq_b_tree.Filter("Lepton_size == 1", "Exactly one lepton")
-bbq_blv_tree = bbq_blv_tree.Filter("LightJet_size == 1", "Exactly one light jet")
-bbq_bqq_tree = bbq_b_tree.Filter("LightJet_size == 3", "Exactly three light jets")
-bbq_bqq_tree = bbq_bqq_tree.Filter("Lepton_size == 0", "No leptons")
+bp_trees = {}
+b_trees = {}
+
+for bjet_num in [1, 2, 3]:
+    bp_trees[bjet_num] = tree.Filter(f"BJet_size >= {bjet_num}", f"At least {bjet_num} b jets")
+    b_trees[bjet_num]  = tree.Filter(f"BJet_size == {bjet_num}", f"Exactly {bjet_num} b jets")
+
+bp_qp_trees = {}
+bp_q_trees = {}
+b_qp_trees = {}
+b_q_trees = {}
+
+for bjet_num in [1, 2, 3]:
+    bp_qp_trees[bjet_num] = {}
+    bp_q_trees[bjet_num] = {}
+    b_qp_trees[bjet_num] = {}
+    b_q_trees[bjet_num] = {}
+    for lightjet_num in [1, 2, 3]:
+        bp_qp_trees[bjet_num][lightjet_num] = bp_trees[bjet_num].Filter(f"LightJet_size >= {lightjet_num}", f"At least {lightjet_num} light jets")
+        bp_q_trees[bjet_num][lightjet_num]  = bp_trees[bjet_num].Filter(f"LightJet_size == {lightjet_num}", f"Exactly {lightjet_num} light jets")
+        b_qp_trees[bjet_num][lightjet_num]  = b_trees[bjet_num].Filter(f"LightJet_size >= {lightjet_num}", f"At least {lightjet_num} light jets")
+        b_q_trees[bjet_num][lightjet_num]   = b_trees[bjet_num].Filter(f"LightJet_size == {lightjet_num}", f"Exactly {lightjet_num} light jets")
+
+bp_qp_nolep_trees = {}
+bp_q_nolep_trees = {}
+b_qp_nolep_trees = {}
+b_q_nolep_trees = {}
+#bp_qp_withlep_trees = {}
+#bp_q_withlep_trees = {}
+#b_qp_withlep_trees = {}
+#b_q_withlep_trees = {}
+
+for bjet_num in [1, 2, 3]:
+    bp_qp_nolep_trees[bjet_num] = {}
+    bp_q_nolep_trees[bjet_num] = {}
+    b_qp_nolep_trees[bjet_num] = {}
+    b_q_nolep_trees[bjet_num] = {}
+    #bp_qp_withlep_trees[bjet_num] = {}
+    #bp_q_withlep_trees[bjet_num] = {}
+    #b_qp_withlep_trees[bjet_num] = {}
+    #b_q_withlep_trees[bjet_num] = {}
+    for lightjet_num in [1, 2, 3]:
+        bp_qp_nolep_trees[bjet_num][lightjet_num] = bp_qp_trees[bjet_num][lightjet_num].Filter("Lepton_size == 0", "No leptons")
+        bp_q_nolep_trees[bjet_num][lightjet_num] = bp_q_trees[bjet_num][lightjet_num].Filter("Lepton_size == 0", "No leptons")
+        b_qp_nolep_trees[bjet_num][lightjet_num] = b_qp_trees[bjet_num][lightjet_num].Filter("Lepton_size == 0", "No leptons")
+        b_q_nolep_trees[bjet_num][lightjet_num] = b_q_trees[bjet_num][lightjet_num].Filter("Lepton_size == 0", "No leptons")
+        #bp_qp_withlep_trees[bjet_num][lightjet_num] = bp_qp_trees[bjet_num][lightjet_num].Filter("Lepton_size >= 1", "At least one lepton")
+        #bp_q_withlep_trees[bjet_num][lightjet_num] = bp_q_trees[bjet_num][lightjet_num].Filter("Lepton_size >= 1", "At least one lepton")
+        #b_qp_withlep_trees[bjet_num][lightjet_num] = b_qp_trees[bjet_num][lightjet_num].Filter("Lepton_size >= 1", "At least one lepton")
+        #b_q_withlep_trees[bjet_num][lightjet_num] = b_q_trees[bjet_num][lightjet_num].Filter("Lepton_size >= 1", "At least one lepton")
+
+table_pointers = []
+table_names = []
+for b in [1, 2, 3]:
+    for q in [1, 2, 3]:
+        #for tree_coll in [bp_qp_nolep_trees, bp_q_nolep_trees, b_qp_nolep_trees, b_q_nolep_trees, bp_qp_withlep_trees, bp_q_withlep_trees, b_qp_withlep_trees, b_q_withlep_trees]:
+        for tree_coll in [bp_qp_nolep_trees, bp_q_nolep_trees, b_qp_nolep_trees, b_q_nolep_trees]:
+            table_pointers.append(tree_coll[b][q])
+        for tree_name in ["b{}p_q{}p_nolep_trees", "b{}p_q{}_nolep_trees", "b{}_q{}p_nolep_trees", "b{}_q{}_nolep_trees", "b{}p_q{}p_withlep_trees", "b{}p_q{}_withlep_trees", "b{}_q{}p_withlep_trees", "b{}_q{}_withlep_trees"]:
+            table_names.append(tree_name.format(b, q))
 
 cut_flow_count = []
 cut_flow_headers = []
 
-for rdf, name in zip([bbq_blv_tree, bbq_bqq_tree], ["bbq_blv", "bbq_bqq"]):
+for rdf, name in zip(table_pointers, table_names):
     print(name)
     rdf.Report().Print()
     rdr_report = rdf.Report().GetValue()
@@ -260,5 +316,10 @@ snapshot_columns_3q = ["LightJet1_PT", "LightJet1_Eta", "LightJet1_Phi", "LightJ
 
 rdf_snapshot_opts = pyr.RDF.RSnapshotOptions()
 rdf_snapshot_opts.fMode = "UPDATE"
-bbq_blv_tree.Snapshot("snapshots/bbq_blv", args.outputfile, snapshot_columns, rdf_snapshot_opts)
-bbq_bqq_tree.Snapshot("snapshots/bbq_bqq", args.outputfile, snapshot_columns, rdf_snapshot_opts)
+#bbq_blv_tree.Snapshot("snapshots/bbq_blv", args.outputfile, snapshot_columns, rdf_snapshot_opts)
+#bbq_bqq_tree.Snapshot("snapshots/bbq_bqq", args.outputfile, snapshot_columns, rdf_snapshot_opts)
+#tree.Snapshot("snapshots/all", args.outputfile, ["decay_tops_index", "Particle_PID", "Particle_PT", "Particle_Eta", "Particle_Phi", 
+#    "Electron_PT", "Electron_Eta", "Electron_Phi", 
+#    "Muon_PT", "Muon_Eta", "Muon_Phi", 
+#    "BJet_PT", "BJet_Eta", "BJet_Phi", "BJet_Mass",
+#    "LightJet_PT", "LightJet_Eta", "LightJet_Phi", "LightJet_Mass",], rdf_snapshot_opts)
