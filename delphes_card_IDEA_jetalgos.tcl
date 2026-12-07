@@ -987,7 +987,7 @@ module FastJetFinder FastJetFinderAK5 {
 
   set JetAlgorithm 6
   set ParameterR 0.5
-  set JetPTMin 15.0
+  set JetPTMin 1.0
 
 }
 
